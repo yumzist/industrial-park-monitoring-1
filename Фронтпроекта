@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ОЭЗ «Алабуга» — Мониторинг индустриального парка</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Header */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .live-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green); margin-right: 5px;
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 700; }
+    button.primary:hover { background: #7dd3fc; color: #0f172a; }
+    button.danger { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+    button.danger:hover { background: rgba(239,68,68,0.2); }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      padding: 14px 20px 0 20px;
+    }
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-value { font-size: 22px; font-weight: 800; }
+    .kpi-sub { font-size: 11px; color: var(--muted); }
+    .progress-bar-bg { width: 100%; height: 6px; background: #0f172a; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.3s; }
+
+    /* Main layout */
+    main {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 16px;
+      padding: 16px 20px 20px 20px;
+      flex: 1;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* Kanban */
+    .board-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    }
+    .board-header h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+    .kanban {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(210px, 1fr));
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+    .column {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: 0.15s;
+    }
+    .column.drag-over { border-color: var(--accent); background: #1e293bdd; }
+    .col-title {
+      font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+    .col-count {
+      background: var(--panel-2); color: var(--muted); font-size: 11px; padding: 1px 7px; border-radius: 99px;
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 9px 10px;
+      cursor: grab;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    .card:hover { transform: translateY(-1px); border-color: #64748b; }
+    .card.dragging { opacity: 0.45; }
+    .card.prio-high { border-left-color: var(--red); }
+    .card.prio-med { border-left-color: var(--yellow); }
+    .card.prio-low { border-left-color: var(--green); }
+    .card-title { font-weight: 600; line-height: 1.25; }
+    .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); gap: 4px; flex-wrap: wrap; }
+    .assignee-chip {
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    .due-overdue { color: #fca5a5; font-weight: 600; }
+    .risk-tag {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      width: fit-content;
+    }
+    .card-progress { height: 4px; background: #0f172a; border-radius: 99px; overflow: hidden; }
+    .card-progress > div { height: 100%; background: var(--accent); }
+
+    /* Side Panel */
+    .side-panel { display: flex; flex-direction: column; gap: 14px; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .panel h3 {
+      font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted);
+      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .risk-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .risk-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; margin-bottom: 4px; }
+    .sev-high { color: #f87171; }
+    .sev-med { color: #facc15; }
+    .sev-low { color: #4ade80; }
+    .risk-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 11px; color: var(--muted); }
+    .risk-actions button { padding: 3px 7px; font-size: 11px; }
+
+    /* Analytics */
+    .stat-row { margin-bottom: 8px; font-size: 12px; }
+    .stat-row .top { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .bar-bg { height: 6px; background: #0f172a; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); }
+
+    /* Activity Log */
+    .log-list { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; font-size: 11px; }
+    .log-item { color: var(--muted); border-bottom: 1px dashed #334155; padding-bottom: 4px; }
+    .log-item b { color: var(--text); }
+
+    /* Toasts */
+    #toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 999; }
+    .toast {
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      animation: slideIn 0.2s ease;
+      max-width: 320px;
+    }
+    @keyframes slideIn { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.75);
+      display: none; align-items: center; justify-content: center; z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      width: 420px; max-width: 95vw; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal h4 { font-size: 16px; }
+    .modal label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .modal input, .modal select, .modal textarea {
+      background: #0f172a; border: 1px solid var(--border); color: var(--text);
+      padding: 8px; border-radius: 6px; font-size: 13px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>
+      ОЭЗ «Алабуга» — Индустриальный парк
+      <span class="badge">Kanban / FastAPI-ready</span>
+    </h1>
+    <p>Единый экран мониторинга: этапы создания, ответственные, риски и отчетность в реальном времени</p>
+  </div>
+  <div class="header-actions">
+    <span class="badge"><span class="live-dot"></span>Real-time синхронизация</span>
+    <button class="primary" onclick="openTaskModal()">+ Задача</button>
+    <button onclick="openRiskModal()">+ Риск</button>
+    <button class="danger" onclick="resetDemo()">Сбросить демо</button>
+  </div>
+</header>
+
+<section class="kpi-grid" id="kpiGrid"></section>
+
+<main>
+  <!-- Left: Kanban + Reporting under it or combined -->
+  <section>
+    <div class="board-header">
+      <h2>Этапы создания парка (Kanban — перетаскивай карточки)</h2>
+      <span style="font-size:12px;color:var(--muted)">Открой во второй вкладке — изменения синхронизируются</span>
+    </div>
+    <div class="kanban" id="kanban"></div>
+  </section>
+
+  <!-- Right: Risks + Analytics + Log -->
+  <aside class="side-panel">
+    <div class="panel">
+      <h3>Реестр рисков <span id="riskCount" class="col-count">0</span></h3>
+      <div id="riskList"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Отчетность: прогресс этапов</h3>
+      <div id="stageReport"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Ответственность сотрудников</h3>
+      <div id="assigneeReport"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Лента событий (Real-time)</h3>
+      <div class="log-list" id="logList"></div>
+    </div>
+  </aside>
+</main>
+
+<!-- Modal Task -->
+<div class="modal-backdrop" id="taskModal">
+  <div class="modal">
+    <h4>Новая задача / этап</h4>
+    <label>Название <input id="tTitle" placeholder="Например: Получить ГПЗУ на участок" /></label>
+    <label>Этап (колонка)
+      <select id="tStage"></select>
+    </label>
+    <label>Ответственный
+      <select id="tAssignee"></select>
+    </label>
+    <label>Срок <input type="date" id="tDue" /></label>
+    <label>Приоритет
+      <select id="tPrio">
+        <option value="high">Высокий</option>
+        <option value="med" selected>Средний</option>
+        <option value="low">Низкий</option>
+      </select>
+    </label>
+    <div class="modal-actions">
+      <button onclick="closeModals()">Отмена</button>
+      <button class="primary" onclick="createTask()">Создать</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Risk -->
+<div class="modal-backdrop" id="riskModal">
+  <div class="modal">
+    <h4>Добавить риск</h4>
+    <label>Описание риска <input id="rTitle" placeholder="Срыв сроков техприсоединения к сетям" /></label>
+    <label>Уровень критичности
+      <select id="rSev">
+        <option value="high">Высокий</option>
+        <option value="med" selected>Средний</option>
+        <option value="low">Низкий</option>
+      </select>
+    </label>
+    <label>Владелец риска
+      <select id="rOwner"></select>
+    </label>
+    <div class="modal-actions">
+      <button onclick="closeModals()">Отмена</button>
+      <button class="primary" onclick="createRisk()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+  const STAGES = [
+    { id: 'land', title: '1. Землеотвод и инициация' },
+    { id: 'design', title: '2. Проектирование / ГПЗУ' },
+    { id: 'approval', title: '3. Экспертиза и согласования' },
+    { id: 'build', title: '4. Строительство и сети' },
+    { id: 'launch', title: '5. Ввод в эксплуатацию' }
+  ];
+
+  const ASSIGNEES = [
+    'Иван Петров (Директор проекта)',
+    'Алина Смирнова (Гл. инженер)',
+    'Марат Галеев (Земельно-правовой)',
+    'Олег Козлов (Строительный контроль)',
+    'Динара Хасанова (Экономика/отчетность)'
+  ];
+
+  const STORAGE_KEY = 'alabuga_ipark_v1';
+  const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('alabuga_ipark_sync') : null;
+
+  function defaultState() {
+    return {
+      tasks: [
+        { id: 't1', title: 'Оформление границ участка и кадастровый учет', stage: 'land', assignee: ASSIGNEES[2], due: '2026-01-15', prio: 'high', progress: 80, riskId: null },
+        { id: 't2', title: 'Соглашение с корпорацией развития', stage: 'land', assignee: ASSIGNEES[0], due: '2026-01-25', prio: 'med', progress: 50, riskId: 'r1' },
+        { id: 't3', title: 'Разработка концепции генплана парка', stage: 'design', assignee: ASSIGNEES[1], due: '2026-02-10', prio: 'high', progress: 65, riskId: null },
+        { id: 't4', title: 'Получение ГПЗУ и ТУ на сети', stage: 'design', assignee: ASSIGNEES[1], due: '2026-02-20', prio: 'high', progress: 35, riskId: 'r2' },
+        { id: 't5', title: 'Главгосэкспертиза проектной документации', stage: 'approval', assignee: ASSIGNEES[0], due: '2026-03-15', prio: 'med', progress: 20, riskId: 'r2' },
+        { id: 't6', title: 'Экологические и санитарные согласования', stage: 'approval', assignee: ASSIGNEES[2], due: '2026-03-05', prio: 'low', progress: 40, riskId: null },
+        { id: 't7', title: 'Строительство внутриплощадочных дорог', stage: 'build', assignee: ASSIGNEES[3], due: '2026-05-01', prio: 'med', progress: 10, riskId: 'r3' },
+        { id: 't8', title: 'Прокладка газоснабжения и электросетей', stage: 'build', assignee: ASSIGNEES[1], due: '2026-05-20', prio: 'high', progress: 0, riskId: 'r1' },
+        { id: 't9', title: 'Пусконаладка и приемка Ростехнадзором', stage: 'launch', assignee: ASSIGNEES[3], due: '2026-06-30', prio: 'med', progress: 0, riskId: null },
+        { id: 't10', title: 'Формирование итогового отчета для инвесторов', stage: 'launch', assignee: ASSIGNEES[4], due: '2026-07-10', prio: 'low', progress: 0, riskId: null }
+      ],
+      risks: [
+        { id: 'r1', title: 'Задержка выдачи ТУ на энергоснабжение', sev: 'high', owner: ASSIGNEES[1], status: 'open' },
+        { id: 'r2', title: 'Замечания экспертизы по разделу ОВОС', sev: 'med', owner: ASSIGNEES[0], status: 'open' },
+        { id: 'r3', title: 'Удорожание стройматериалов (сезонный фактор)', sev: 'med', owner: ASSIGNEES[4], status: 'mitigated' }
+      ],
+      logs: [
+        { time: new Date().toLocaleTimeString('ru-RU'), text: 'Инициализирован проект ОЭЗ «Алабуга»' }
+      ]
+    };
+  }
+
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return defaultState();
+  }
+
+  function saveAndSync(actionText) {
+    if (actionText) {
+      state.logs.unshift({ time: new Date().toLocaleTimeString('ru-RU'), text: actionText });
+      state.logs = state.logs.slice(0, 30);
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+    if (channel) channel.postMessage({ type: 'SYNC', state });
+    renderAll();
+  }
+
+  if (channel) {
+    channel.onmessage = (e) => {
+      if (e.data && e.data.type === 'SYNC') {
+        state = e.data.state;
+        renderAll();
+        showToast('🔄 Обновлено в реальном времени (другая вкладка)');
+      }
+    };
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY && e.newValue) {
+      try {
+        state = JSON.parse(e.newValue);
+        renderAll();
+        showToast('🔄 Синхронизация состояния');
+      } catch (err) {}
+    }
+  });
+
+  function showToast(msg) {
+    const box = document.getElementById('toasts');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function calcStats() {
+    const total = state.tasks.length || 1;
+    const avgProgress = Math.round(state.tasks.reduce((s, t) => s + (t.progress || 0), 0) / total);
+    const done = state.tasks.filter(t => t.progress >= 100 || t.stage === 'launch').length;
+    const openRisks = state.risks.filter(r => r.status === 'open');
+    const highRisks = openRisks.filter(r => r.sev === 'high').length;
+    const today = new Date().toISOString().slice(0, 10);
+    const overdue = state.tasks.filter(t => t.due && t.due < today && t.progress < 100).length;
+    return { total, avgProgress, done, openRisks: openRisks.length, highRisks, overdue };
+  }
+
+  function renderKPI() {
+    const s = calcStats();
+    document.getElementById('kpiGrid').innerHTML = `
+      <div class="kpi-card">
+        <span class="kpi-label">Общий прогресс создания парка</span>
+        <span class="kpi-value">${s.avgProgress}%</span>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${s.avgProgress}%"></div></div>
+        <span class="kpi-sub">Средний прогресс по ${s.total} задачам</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Задач в работе / этапов</span>
+        <span class="kpi-value">${s.total}</span>
+        <span class="kpi-sub">В стадии запуска/завершено: ${s.done}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Просроченные задачи</span>
+        <span class="kpi-value" style="color:${s.overdue ? 'var(--red)' : 'var(--green)'}">${s.overdue}</span>
+        <span class="kpi-sub">Требуют внимания руководителя</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Открытые риски</span>
+        <span class="kpi-value" style="color:${s.highRisks ? 'var(--red)' : 'var(--yellow)'}">${s.openRisks}</span>
+        <span class="kpi-sub">Из них критичных: ${s.highRisks}</span>
+      </div>
+    `;
+  }
+
+  function renderKanban() {
+    const board = document.getElementById('kanban');
+    board.innerHTML = '';
+    STAGES.forEach(stage => {
+      const colTasks = state.tasks.filter(t => t.stage === stage.id);
+      const col = document.createElement('div');
+      col.className = 'column';
+      col.dataset.stage = stage.id;
+
+      col.innerHTML = `
+        <div class="col-title">
+          <span>${stage.title}</span>
+          <span class="col-count">${colTasks.length}</span>
+        </div>
+      `;
+
+      colTasks.forEach(task => {
+        const risk = state.risks.find(r => r.id === task.riskId && r.status === 'open');
+        const today = new Date().toISOString().slice(0, 10);
+        const isOverdue = task.due && task.due < today && task.progress < 100;
+
+        const card = document.createElement('div');
+        card.className = `card prio-${task.prio}`;
+        card.draggable = true;
+        card.dataset.id = task.id;
+        card.innerHTML = `
+          <div class="card-title">${escapeHtml(task.title)}</div>
+          ${risk ? `<div class="risk-tag">⚠ Риск: ${escapeHtml(risk.title)}</div>` : ''}
+          <div class="card-meta">
+            <span class="assignee-chip">${escapeHtml(task.assignee.split('(')[0].trim())}</span>
+            <span class="${isOverdue ? 'due-overdue' : ''}">${task.due || 'без срока'} ${isOverdue ? '(просрочено)' : ''}</span>
+          </div>
+          <div class="card-progress"><div style="width:${task.progress}%"></div></div>
+          <div class="card-meta">
+            <span>Готовность: ${task.progress}%</span>
+            <button style="padding:2px 6px;font-size:10px" onclick="advanceTask('${task.id}')">+10%</button>
+          </div>
+        `;
+
+        card.addEventListener('dragstart', (e) => {
+          e.dataTransfer.setData('text/plain', task.id);
+          card.classList.add('dragging');
+        });
+        card.addEventListener('dragend', () => card.classList.remove('dragging'));
+
+        col.appendChild(card);
+      });
+
+      col.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        col.classList.add('drag-over');
+      });
+      col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+      col.addEventListener('drop', (e) => {
+        e.preventDefault();
+        col.classList.remove('drag-over');
+        const taskId = e.dataTransfer.getData('text/plain');
+        const task = state.tasks.find(t => t.id === taskId);
+        if (task && task.stage !== stage.id) {
+          const oldStage = STAGES.find(s => s.id === task.stage)?.title;
+          task.stage = stage.id;
+          if (stage.id === 'launch') task.progress = Math.max(task.progress, 90);
+          saveAndSync(`Задача «${task.title}» перемещена: ${oldStage} → ${stage.title}`);
+          showToast(`Перемещено: ${task.title}`);
+        }
+      });
+
+      board.appendChild(col);
+    });
+  }
+
+  function renderRisks() {
+    const list = document.getElementById('riskList');
+    document.getElementById('riskCount').textContent = state.risks.filter(r => r.status === 'open').length;
+    list.innerHTML = '';
+    state.risks.forEach(r => {
+      const div = document.createElement('div');
+      div.className = 'risk-item';
+      const sevLabel = r.sev === 'high' ? 'Высокий' : r.sev === 'med' ? 'Средний' : 'Низкий';
+      const sevClass = r.sev === 'high' ? 'sev-high' : r.sev === 'med' ? 'sev-med' : 'sev-low';
+      div.innerHTML = `
+        <div class="risk-top">
+          <span>${escapeHtml(r.title)}</span>
+          <span class="${sevClass}">${sevLabel}</span>
+        </div>
+        <div class="risk-actions">
+          <span>Владелец: ${escapeHtml(r.owner.split('(')[0].trim())} • ${r.status === 'open' ? 'Открыт' : 'В работе/снижен'}</span>
+          <button onclick="toggleRisk('${r.id}')">${r.status === 'open' ? 'Снизить' : 'Открыть'}</button>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  function renderReports() {
+    // Stage report
+    const stageBox = document.getElementById('stageReport');
+    stageBox.innerHTML = STAGES.map(st => {
+      const tasks = state.tasks.filter(t => t.stage === st.id);
+      const p = tasks.length ? Math.round(tasks.reduce((s, t) => s + t.progress, 0) / tasks.length) : 0;
+      return `
+        <div class="stat-row">
+          <div class="top"><span>${st.title}</span><b>${p}% (${tasks.length})</b></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${p}%"></div></div>
+        </div>
+      `;
+    }).join('');
+
+    // Assignee report
+    const assigneeBox = document.getElementById('assigneeReport');
+    assigneeBox.innerHTML = ASSIGNEES.map(name => {
+      const tasks = state.tasks.filter(t => t.assignee === name);
+      const risks = state.risks.filter(r => r.owner === name && r.status === 'open').length;
+      return `
+        <div class="stat-row">
+          <div class="top">
+            <span>${escapeHtml(name.split('(')[0].trim())}</span>
+            <b>${tasks.length} задач / ${risks} рисков</b>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, tasks.length * 20)}%"></div></div>
+        </div>
+      `;
+    }).join('');
+
+    // Logs
+    const logBox = document.getElementById('logList');
+    logBox.innerHTML = state.logs.map(l => `<div class="log-item"><b>${l.time}</b> — ${escapeHtml(l.text)}</div>`).join('');
+  }
+
+  function renderAll() {
+    renderKPI();
+    renderKanban();
+    renderRisks();
+    renderReports();
+  }
+
+  function advanceTask(id) {
+    const task = state.tasks.find(t => t.id === id);
+    if (!task) return;
+    task.progress = Math.min(100, (task.progress || 0) + 10);
+    saveAndSync(`Прогресс задачи «${task.title}» → ${task.progress}%`);
+    showToast(`+10%: ${task.title} (${task.progress}%)`);
+  }
+
+  function toggleRisk(id) {
+    const r = state.risks.find(x => x.id === id);
+    if (!r) return;
+    r.status = r.status === 'open' ? 'mitigated' : 'open';
+    saveAndSync(`Риск «${r.title}» переведен в статус: ${r.status === 'open' ? 'Открыт' : 'Снижен'}`);
+    showToast(`Статус риска обновлен: ${r.title}`);
+  }
+
+  function openTaskModal() {
+    const stSel = document.getElementById('tStage');
+    stSel.innerHTML = STAGES.map(s => `<option value="${s.id}">${s.title}</option>`).join('');
+    const asSel = document.getElementById('tAssignee');
+    asSel.innerHTML = ASSIGNEES.map(a => `<option value="${a}">${a}</option>`).join('');
+    document.getElementById('tTitle').value = '';
+    document.getElementById('tDue').value = '2026-04-01';
+    document.getElementById('taskModal').classList.add('open');
+  }
+
+  function openRiskModal() {
+    const ownSel = document.getElementById('rOwner');
+    ownSel.innerHTML = ASSIGNEES.map(a => `<option value="${a}">${a}</option>`).join('');
+    document.getElementById('rTitle').value = '';
+    document.getElementById('riskModal').classList.add('open');
+  }
+
+  function closeModals() {
+    document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+  }
+
+  function createTask() {
+    const title = document.getElementById('tTitle').value.trim();
+    if (!title) return alert('Введи название задачи');
+    const task = {
+      id: 't' + Date.now(),
+      title,
+      stage: document.getElementById('tStage').value,
+      assignee: document.getElementById('tAssignee').value,
+      due: document.getElementById('tDue').value,
+      prio: document.getElementById('tPrio').value,
+      progress: 0,
+      riskId: null
+    };
+    state.tasks.push(task);
+    closeModals();
+    saveAndSync(`Создана новая задача: «${title}»`);
+    showToast(`Добавлена задача: ${title}`);
+  }
+
+  function createRisk() {
+    const title = document.getElementById('rTitle').value.trim();
+    if (!title) return alert('Введи описание риска');
+    const risk = {
+      id: 'r' + Date.now(),
+      title,
+      sev: document.getElementById('rSev').value,
+      owner: document.getElementById('rOwner').value,
+      status: 'open'
+    };
+    state.risks.unshift(risk);
+    closeModals();
+    saveAndSync(`Добавлен риск: «${title}»`);
+    showToast(`Новый риск: ${title}`);
+  }
+
+  function resetDemo() {
+    if (!confirm('Сбросить все данные к демо-состоянию?')) return;
+    state = defaultState();
+    saveAndSync('Состояние сброшено к демо-данным');
+    showToast('Демо-данные восстановлены');
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
